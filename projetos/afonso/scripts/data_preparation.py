@@ -60,6 +60,7 @@ O que o script produz, dentro da pasta ./prepared/:
 
 import json
 import os
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -71,8 +72,11 @@ from sklearn.preprocessing import StandardScaler
 # à procura destes valores espalhados pelo código)
 # ---------------------------------------------------------------------------
 
-RAW_PATH = "cybersecurity_network_logs.csv"  # onde está o CSV original
-OUT_DIR = "prepared"  # pasta onde vão ficar os ficheiros já preparados
+# BASE_DIR é a pasta do projeto (a que tem as pastas data/ e scripts/). Assim o script
+# funciona sempre, corras o comando a partir de onde correres.
+BASE_DIR = Path(__file__).resolve().parent.parent
+RAW_PATH = BASE_DIR / "data" / "cybersecurity_network_logs.csv"  # onde está o CSV original
+OUT_DIR = BASE_DIR / "prepared"  # pasta onde vão ficar os ficheiros já preparados
 NUM_COLS = ["Packet_Size_Bytes", "Connection_Duration_ms", "Failed_Logins", "Geo_Distance_km"]  # as 4 colunas de números
 CAT_COL = "Protocol"  # a única coluna que é texto (categoria)
 TARGET = "Is_Malicious"  # a coluna que queremos prever (0 = normal, 1 = malicioso)
@@ -161,7 +165,7 @@ def main():
     with open(os.path.join(OUT_DIR, "scaler_mean_std.json"), "w") as f:
         json.dump(scaler_stats, f, indent=2)
 
-    print(f"\nFicheiros escritos em ./{OUT_DIR}/")
+    print(f"\nFicheiros escritos em {OUT_DIR}")
 
 
 # isto só corre quando executamos o ficheiro diretamente (python data_preparation.py),
