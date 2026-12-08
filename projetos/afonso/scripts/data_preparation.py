@@ -13,11 +13,15 @@ Decisões tomadas e porquê (explicado em português simples):
    de o dataset mudar (ex. nova extração de logs reais).
 
 2. Outliers (valores "fora do normal")
-   NÃO são removidos. Fui verificar e descobri que, em Packet_Size_Bytes,
-   Failed_Logins e Geo_Distance_km, entre 45% e 65% dos pontos "fora do
-   normal" são precisamente ligações maliciosas — não são erro de
-   medição, são o sinal que o modelo tem de aprender a reconhecer.
-   Se os removesse, estava a tirar ao modelo a informação mais útil.
+   NÃO são removidos. Fui verificar (critério IQR) e descobri que, em
+   Packet_Size_Bytes, Failed_Logins e Geo_Distance_km:
+     - 60% a 65% de TODAS as ligações maliciosas aparecem como "fora do
+       normal" nessa variável;
+     - entre os pontos "fora do normal", 26% a 46% são maliciosos, quando
+       no dataset todo só 5% são.
+   Ou seja, não são erro de medição, são o sinal que o modelo tem de
+   aprender a reconhecer. Se os removesse, perdia mais de metade dos
+   casos maliciosos.
 
 3. Encoding (transformar texto em números)
    `Protocol` (TCP/UDP/ICMP) é uma categoria sem ordem entre elas (não
@@ -67,9 +71,8 @@ from sklearn.preprocessing import StandardScaler
 # à procura destes valores espalhados pelo código)
 # ---------------------------------------------------------------------------
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW_PATH = os.path.join(PROJECT_ROOT, "data", "cybersecurity_network_logs.csv")  # dataset original
-OUT_DIR = os.path.join(PROJECT_ROOT, "prepared")  # pasta onde vão ficar os ficheiros já preparados
+RAW_PATH = "cybersecurity_network_logs.csv"  # onde está o CSV original
+OUT_DIR = "prepared"  # pasta onde vão ficar os ficheiros já preparados
 NUM_COLS = ["Packet_Size_Bytes", "Connection_Duration_ms", "Failed_Logins", "Geo_Distance_km"]  # as 4 colunas de números
 CAT_COL = "Protocol"  # a única coluna que é texto (categoria)
 TARGET = "Is_Malicious"  # a coluna que queremos prever (0 = normal, 1 = malicioso)
