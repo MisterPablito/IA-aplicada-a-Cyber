@@ -1,54 +1,89 @@
 # Deteção de Tráfego de Rede Malicioso 🛡️
 
-Projeto de IA aplicada à cibersegurança: deteção de tráfego de rede malicioso com modelos de Machine Learning, desenvolvido no âmbito do CTeSP em Cibersegurança do ISTEC Porto.
+A minha parte do projeto de grupo **IAAC** (IA Aplicada a Cibersegurança) — CTeSP em Cibersegurança, ISTEC Porto.
 
-## Projeto
+## Do que é que isto trata?
 
-O objetivo é treinar e comparar modelos que distinguem ligações de rede normais de ligações maliciosas, usando o dataset [Cybersecurity Network Logs: Anomaly Detection](https://www.kaggle.com/datasets/aatmaca/cybersecurity-network-logs-anomaly-detection), de aatmaca. O CSV contém 25 000 ligações, com classes desequilibradas (cerca de 95% normais e 5% maliciosas).
+Imagina que tens uma lista enorme de ligações à internet, e no meio delas há umas quantas que são de "assaltantes" a tentar invadir a rede, disfarçados de ligações normais. O objetivo deste projeto é construir um modelo de Machine Learning que aprenda a distinguir as ligações normais das maliciosas, só olhando para umas quantas pistas (tamanho do pacote, duração, erros de login, etc.).
 
-O processo inclui preparação dos dados, codificação de `Protocol`, normalização das variáveis numéricas e divisão estratificada em treino, validação e teste. Depois são comparados Regressão Logística, Random Forest e HistGradientBoosting. O conjunto de teste fica reservado para avaliação final.
+## O dataset
 
-## Estrutura
+- **Fonte:** [Kaggle — Cybersecurity Network Logs: Anomaly Detection](https://www.kaggle.com/datasets/aatmaca/cybersecurity-network-logs-anomaly-detection) (autor: aatmaca)
+- **Tamanho:** 25 000 ligações de rede
+- **Classes:** 95% normais, 5% maliciosas (dataset bastante desequilibrado)
+- **Colunas:**
 
-```text
-.
-├── data/
-│   ├── cybersecurity_network_logs.csv
-│   └── README.md
-├── docs/
-│   └── Relatorio_IAAC_Afonso_Santos_final.docx
-├── scripts/
-│   ├── data_preparation.py
-│   └── model_comparison.py
-├── prepared/                 # gerada pelos scripts; ignorada pelo Git
-├── requirements.txt
-└── README.md
-```
+| Coluna | O que é |
+|---|---|
+| `Protocol` | TCP, UDP ou ICMP |
+| `Packet_Size_Bytes` | tamanho do pacote de rede, em bytes |
+| `Connection_Duration_ms` | duração da ligação, em milissegundos |
+| `Failed_Logins` | quantas vezes houve um login falhado nessa ligação |
+| `Geo_Distance_km` | distância geográfica estimada, em km |
+| `Is_Malicious` | **o alvo**: 0 = normal, 1 = malicioso |
 
-## Como executar
+## O que já foi feito
 
-Na raiz do repositório, cria e ativa um ambiente virtual e instala as dependências:
+1. **Machine Learning Canvas** — um "mapa" do projeto: quem usa o modelo (um analista de segurança), o que ele faz com a resposta, e o que ainda falta decidir.
+2. **EDA (análise exploratória dos dados)** — espreitar os dados antes de treinar qualquer coisa: histogramas, comparação entre classes, correlações. Descoberta principal: `Failed_Logins`, `Packet_Size_Bytes` e `Geo_Distance_km` são as variáveis que mais ajudam a distinguir malicioso de normal; `Connection_Duration_ms` e `Protocol` quase não ajudam.
+3. **Data Preparation** (`data_preparation.py`) — limpar, transformar o `Protocol` em números, pôr tudo na mesma escala, e dividir os dados em treino/validação/teste.
+4. **Modeling** (`model_comparison.py`) — comparar 3 modelos diferentes (Regressão Logística, Random Forest, HistGradientBoosting) para ver qual se sai melhor.
+
+## O que ainda falta
+
+- Definir quanto custa cada tipo de erro (deixar passar um ataque vs. dar um alarme falso)
+- Afinar os parâmetros do modelo escolhido
+- Testar o modelo final no conjunto de teste (ainda intocado, de propósito)
+- Decidir como monitorizar o modelo depois de estar a funcionar
+
+## Como correr o projeto
+
+**1. Criar e ativar um ambiente virtual** (para não misturar bibliotecas com outros projetos):
 
 ```powershell
 python -m venv venv
-.\venv\Scripts\Activate.ps1
+.\venv\Scripts\Activate.ps1      # Windows (PowerShell)
+# source venv/bin/activate       # Mac/Linux
+```
+
+> ⚠️ **O erro mais comum:** esquecer de ativar o venv antes de correr os scripts. Sabes que está ativo quando aparece `(venv)` no início da linha do terminal.
+
+**2. Instalar as dependências:**
+
+```powershell
 pip install -r requirements.txt
 ```
 
-Executa os scripts pela ordem indicada:
+**3. Correr os scripts, por esta ordem** (o segundo depende do primeiro):
 
 ```powershell
-python scripts/data_preparation.py
-python scripts/model_comparison.py
+python data_preparation.py
+```
+→ Isto cria uma pasta `prepared/` com `train.csv`, `val.csv`, `test.csv` e `scaler_mean_std.json`.
+
+```powershell
+python model_comparison.py
+```
+→ Lê a pasta `prepared/` e mostra no terminal (e guarda em CSV) a comparação dos 3 modelos.
+
+## Estrutura dos ficheiros
+
+```
+.
+├── cybersecurity_network_logs.csv   # dataset original (não se mexe neste ficheiro)
+├── data_preparation.py              # limpeza, encoding, escala e split dos dados
+├── model_comparison.py              # treina e compara os 3 modelos
+├── requirements.txt                 # bibliotecas necessárias
+├── prepared/                        # gerado pelos scripts (não é enviado para o Git)
+│   ├── train.csv / val.csv / test.csv
+│   └── scaler_mean_std.json
+└── README.md                        # este ficheiro
 ```
 
-O primeiro script lê o CSV em `data/` e cria os conjuntos de treino, validação e teste em `prepared/`. O segundo compara os modelos usando treino e validação e guarda as métricas em `prepared/model_comparison_val.csv`.
+## Principais decisões (e porquê)
 
-## Decisões principais
+- **Os outliers não foram removidos.** Verifiquei e mais de 60% das ligações maliciosas aparecem como valores "fora do normal" nas três variáveis que mais pesam (e, entre esses valores, 26% a 46% são maliciosos, contra 5% no dataset todo). Não é ruído, é o sinal que o modelo precisa de aprender; se os removesse, perdia mais de metade dos casos maliciosos.
+- **Sem SMOTE/undersampling.** A separação entre classes já é forte; inventar dados numa fronteira já limpa só traria ruído artificial. Em vez disso, uso `class_weight="balanced"` nos modelos.
+- **Três modelos comparados**, não só um — para não ficar preso à primeira ideia que funcionou.
 
-- Os outliers são mantidos porque muitos correspondem a ligações maliciosas e contêm informação útil para a deteção.
-- Não é aplicado SMOTE nem undersampling; os modelos usam pesos de classe equilibrados.
-- São usadas métricas PR-AUC, ROC-AUC e recall para vários níveis de precisão, porque a accuracy isolada não descreve bem o desempenho num dataset desequilibrado.
-- A divisão é estratificada e reproduzível (`random_state=42`).
-
-Mais detalhes sobre os dados, as decisões e os resultados estão no [relatório](docs/Relatorio_IAAC_Afonso_Santos_final.docx).
+*(Mais detalhes e os gráficos da EDA estão no relatório do grupo.)*
