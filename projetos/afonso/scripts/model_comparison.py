@@ -41,6 +41,8 @@ correr primeiro o data_preparation.py.
 
 import os
 
+from pathlib import Path
+
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -53,6 +55,8 @@ from sklearn.metrics import (
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PREPARED_DIR = os.path.join(PROJECT_ROOT, "prepared")
 TARGET = "Is_Malicious"
+BASE_DIR = Path(__file__).resolve().parent.parent  # pasta do projeto (a que tem data/ e scripts/)
+PREPARED = BASE_DIR / "prepared"  # pasta criada pelo data_preparation.py
 PRECISION_TARGETS = (0.5, 0.8, 0.9)  # níveis de precisão que queremos testar
 
 
