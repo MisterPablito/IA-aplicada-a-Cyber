@@ -30,7 +30,7 @@ O processo inclui preparação dos dados, codificação de `Protocol`, normaliza
 Na raiz do repositório, cria e ativa um ambiente virtual e instala as dependências:
 
 ```powershell
-python -m venv venv
+py -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
